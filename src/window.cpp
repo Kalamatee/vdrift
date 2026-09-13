@@ -60,11 +60,17 @@ void Window::Init(
 	std::ostream & info_output,
 	std::ostream & error_output)
 {
-	Uint32 sdl_flags = SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_JOYSTICK | SDL_INIT_HAPTIC;
+	Uint32 sdl_flags = SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_JOYSTICK;
 	if (SDL_Init(sdl_flags) == false)
 	{
 		error_output << "SDL initialization failed: " << SDL_GetError() << std::endl;
 		assert(0);
+	}
+
+	// Force feedback is optional; some SDL builds (e.g. AROS) have no haptic backend.
+	if (SDL_InitSubSystem(SDL_INIT_HAPTIC) == false)
+	{
+		info_output << "SDL haptic (force feedback) unavailable: " << SDL_GetError() << std::endl;
 	}
 
 	bool gl3_core = true;

@@ -1,0 +1,71 @@
+# Copyright (C) 2026, The AROS Development Team. All rights reserved.
+# $Id$
+
+#
+#  Bullet Physics SDK (https://github.com/bulletphysics/bullet3), built as a
+#  set of static link libraries for the AROS SDK.  VDrift needs the classic
+#  "Bullet 2" API (BulletDynamics, BulletCollision, LinearMath); the newer
+#  Bullet3 GPU/OpenCL pipeline, the demos, extras and python bindings are all
+#  disabled.
+#
+#  Headers are installed to $(AROS_INCLUDES)/bullet and the libraries to
+#  $(AROS_LIB), matching where a normal system install would put them, so
+#  consumers use -I$(AROS_INCLUDES)/bullet and link against
+#  BulletDynamics BulletCollision LinearMath (in that order).
+#
+
+include $(SRCDIR)/config/aros-contrib.cfg
+
+BULLET_VERSION      := 3.25
+# github "archive/refs/tags/<tag>.tar.gz" unpacks into "<repo>-<tag>".
+BULLET_ARCHBASE     := $(BULLET_VERSION)
+BULLET_ARCHSRCDIR   := bullet3-$(BULLET_VERSION)
+BULLET_REPOSITORIES := github://bulletphysics/bullet3/archive/refs/tags
+BULLET_PATCHFILE    := $(BULLET_ARCHSRCDIR)-aros.diff
+# Only apply the AROS patch if one has been created (fetch fails on a
+# missing patch, and upstream currently builds unmodified).
+ifneq ($(wildcard $(SRCDIR)/$(CURDIR)/$(BULLET_PATCHFILE)),)
+BULLET_PATCHSPEC    := $(BULLET_PATCHFILE):$(BULLET_ARCHSRCDIR):-p1
+else
+BULLET_PATCHSPEC    := ::
+endif
+BULLET_SRCDIR       := $(PORTSDIR)/bullet3/$(BULLET_ARCHSRCDIR)
+
+%fetch mmake=development-bullet3-fetch archive=$(BULLET_ARCHBASE) \
+    destination=$(PORTSDIR)/bullet3 location=$(PORTSSOURCEDIR)/bullet3 \
+    archive_origins=$(BULLET_REPOSITORIES) suffixes="tar.gz" \
+    patches_specs=$(BULLET_PATCHSPEC)
+
+%create_patch mmake=development-bullet3-create-patch \
+    archive=$(BULLET_ARCHBASE) suffixes="tar.gz" srcdir=$(BULLET_ARCHSRCDIR) \
+    location=$(PORTSSOURCEDIR)/bullet3 destination=$(PORTSDIR)/bullet3
+
+#MM development-bullet3 : development-bullet3-fetch
+
+BULLET_CMAKEOPTIONS := \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DBUILD_SHARED_LIBS=OFF \
+    -DINSTALL_LIBS=ON \
+    -DINSTALL_EXTRA_LIBS=OFF \
+    -DBUILD_BULLET2_DEMOS=OFF \
+    -DBUILD_BULLET3=OFF \
+    -DBUILD_CPU_DEMOS=OFF \
+    -DBUILD_OPENGL3_DEMOS=OFF \
+    -DBUILD_EGL=OFF \
+    -DBUILD_ENET=OFF \
+    -DBUILD_CLSOCKET=OFF \
+    -DBUILD_EXTRAS=OFF \
+    -DBUILD_PYBULLET=OFF \
+    -DBUILD_UNIT_TESTS=OFF \
+    -DUSE_GRAPHICAL_BENCHMARK=OFF \
+    -DUSE_GLUT=OFF \
+    -DUSE_DOUBLE_PRECISION=OFF \
+    -DBULLET2_MULTITHREADING=OFF \
+    -DENABLE_VHACD=OFF
+
+%build_with_cmake mmake=development-bullet3 package=bullet3 \
+    srcdir=$(BULLET_SRCDIR) \
+    prefix="$(AROS_DEVELOPER)" usecppflags=no \
+    extraoptions="$(BULLET_CMAKEOPTIONS)"
+
+%common

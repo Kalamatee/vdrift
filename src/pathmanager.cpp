@@ -52,7 +52,11 @@ void PathManager::Init(std::ostream & info_output, std::ostream & error_output)
 {
 	// Figure out the user's home directory.
 	const char * homedir;
-#ifndef _WIN32
+#if defined(__AROS__)
+	// AROS: there is no per-user home; everything is kept relative to the
+	// drawer the program was started from.
+	homedir = "PROGDIR:";
+#elif !defined(_WIN32)
 	if ((homedir = getenv("HOME")) == NULL)
 	{
 		if ((homedir = getenv("USER")) == NULL)
@@ -70,7 +74,14 @@ void PathManager::Init(std::ostream & info_output, std::ostream & error_output)
 	// Set data dir.
 	const char * datadir = getenv("VDRIFT_DATA_DIRECTORY");
 	if (datadir == NULL)
-#if !defined(_WIN32) && !defined(__APPLE__)
+#if defined(__AROS__)
+		if (FileExists("PROGDIR:data/settings/options.config"))
+			data_directory = "PROGDIR:data";
+		else if (FileExists("data/settings/options.config"))
+			data_directory = "data";
+		else
+			data_directory = DATA_DIR;
+#elif !defined(_WIN32) && !defined(__APPLE__)
 		if (FileExists("data/settings/options.config"))
 			data_directory = "data";
 		else
@@ -87,7 +98,18 @@ void PathManager::Init(std::ostream & info_output, std::ostream & error_output)
 		data_directory = std::string(datadir);
 
 	// Set settings dir.
-#ifdef _WIN32
+#if defined(__AROS__)
+	// "PROGDIR:" + "/" + dir would step up a level, so append directly.
+	settings_path = home_directory + SETTINGS_DIR;
+	// The program may live on read-only media (Live CD); fall back to the
+	// RAM backed ENV: assign so the game can still save its config.
+	MakeDir(settings_path);
+	if (!DirWriteable(settings_path))
+	{
+		settings_path = "ENV:VDrift";
+		MakeDir(settings_path);
+	}
+#elif defined(_WIN32)
 	const char * appdata = getenv("APPDATA");
 	if (appdata)
 		settings_path = std::string(appdata) + "\\VDrift";
@@ -97,7 +119,12 @@ void PathManager::Init(std::ostream & info_output, std::ostream & error_output)
 	settings_path = home_directory + "/" + SETTINGS_DIR;
 #endif
 
+#if defined(__AROS__)
+	// Scratch files always go to T: (never on read-only media).
+	temporary_folder = "T:VDrift";
+#else
 	temporary_folder = settings_path + "/tmp";
+#endif
 
 	MakeDir(settings_path);
 	MakeDir(GetTrackRecordsPath());
@@ -197,6 +224,17 @@ bool PathManager::FileExists(const std::string & filename) const
 		return false;
 }
 
+bool PathManager::DirWriteable(const std::string & dir) const
+{
+	const std::string probe = dir + "/.writetest";
+	std::ofstream test(probe.c_str());
+	if (!test)
+		return false;
+	test.close();
+	remove(probe.c_str());
+	return true;
+}
+
 void PathManager::CopyFileTo(const std::string & oldname, const std::string & newname)
 {
 	std::ifstream fi(oldname.c_str(), std::ios::binary);
@@ -264,7 +302,12 @@ std::string PathManager::GetSettingsFile() const
 
 std::string PathManager::GetLogFile() const
 {
+#if defined(__AROS__)
+	// T: is always writeable, even when running from read-only media.
+	return "T:VDrift.log";
+#else
 	return settings_path+"/log.txt";
+#endif
 }
 
 std::string PathManager::GetTracksPath(const std::string & trackname) const

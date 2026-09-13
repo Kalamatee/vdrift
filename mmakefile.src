@@ -1,0 +1,279 @@
+# Copyright (C) 2026, The AROS Development Team. All rights reserved.
+# $Id$
+
+#
+#  This is the AROS specific top level mmakefile to build
+#  VDrift (https://github.com/VDrift/vdrift), an open source driving
+#  simulation.
+#
+#  Upstream builds with SCons (SConstruct / src/SConscript).  Rather than
+#  driving SCons from the AROS build system, the source list from
+#  src/SConscript is reproduced here and the program is built directly with
+#  %build_prog (object names are flat: every source basename is unique), which keeps the compiler/linker flags identical to the rest
+#  of the AROS tree.  SCons normally writes src/definitions.h with the
+#  install paths and version; the equivalent header is generated into the
+#  build tree (see aros-vdrift-definitions) so the source tree stays clean.
+#
+
+include $(SRCDIR)/config/aros-contrib.cfg
+
+VDRIFT_EXEDIR := $(AROS_CONTRIB)/Games/Racing/VDrift
+VDRIFT_GENDIR := $(GENDIR)/$(CURDIR)
+VDRIFT_SRCDIR := $(SRCDIR)/$(CURDIR)
+
+#
+#  Dependencies.
+#
+#  VDrift links against (see SConstruct / src/SConscript):
+#    - SDL3                     (window, GL context, input, audio, threads)
+#    - Bullet Physics 2.x API   (aros/bullet - fetched & built here)
+#    - libvorbisfile / libvorbis / libogg
+#    - libcurl (+ openssl, zstd, bsdsocket linklibs) (auto-updater / downloads)
+#    - libintl (+ libiconv)     (gettext based GUI translations)
+#    - OpenGL                   (Mesa link library; entry points are
+#                                resolved at runtime via SDL_GL_GetProcAddress)
+#    - zlib
+#    - pthread                  (number-of-processors probe)
+#
+#MM- aros-vdrift-libs : \
+#MM      development-sdl3 \
+#MM      development-bullet3 \
+#MM      development-libvorbis \
+#MM      development-libogg \
+#MM      development-curl \
+#MM      workbench-libs-zstd-library-linklib \
+#MM      contrib-development-libs-libintl \
+#MM      linklibs-pthread \
+#MM      workbench-libs-mesa-linklib \
+#MM      workbench-libs-z
+
+#MM aros-vdrift : aros-vdrift-libs aros-vdrift-definitions
+#MM- aros-vdrift-complete : aros-vdrift aros-vdrift-data
+
+#
+#  Source files, relative to src/, mirroring src/SConscript.
+#
+VDRIFT_FILES := \
+    aabb \
+    aabbtree \
+    ai/ai_car_experimental \
+    ai/ai_car_standard \
+    ai/ai \
+    autoupdate \
+    bezier \
+    camera_chase \
+    camera_free \
+    camera_mount \
+    camera_orbit \
+    carcontrolmap \
+    cargraphics \
+    carsound \
+    cfg/config \
+    cfg/ptree \
+    cfg/ptree_inf \
+    cfg/ptree_ini \
+    containeralgorithm \
+    content/configfactory \
+    content/contentmanager \
+    content/modelfactory \
+    content/soundfactory \
+    content/texturefactory \
+    crashdetection \
+    downloadable \
+    dynamicsdraw \
+    eventsystem \
+    fastmath \
+    forcefeedback \
+    game \
+    graphics/bcndecode \
+    graphics/dds \
+    graphics/drawable \
+    graphics/fbobject \
+    graphics/fbtexture \
+    graphics/gl3v/glenums \
+    graphics/gl3v/glwrapper \
+    graphics/gl3v/renderer \
+    graphics/gl3v/renderpass \
+    graphics/glcore \
+    graphics/glutil \
+    graphics/graphics_config_condition \
+    graphics/graphics_config \
+    graphics/graphics_gl2 \
+    graphics/graphics_gl3v \
+    graphics/mesh_gen \
+    graphics/model \
+    graphics/model_joe03 \
+    graphics/model_obj \
+    graphics/png \
+    graphics/render_input_postprocess \
+    graphics/render_input_scene \
+    graphics/render_output \
+    graphics/shader \
+    graphics/sky \
+    graphics/texture \
+    graphics/vertexarray \
+    graphics/vertexbuffer \
+    graphics/vertexformat \
+    gui/font \
+    gui/guicontrol \
+    gui/guicontrollist \
+    gui/gui \
+    gui/guiimage \
+    gui/guiimagelist \
+    gui/guilabel \
+    gui/guilabellist \
+    gui/guilanguage \
+    gui/guilinearslider \
+    gui/guioption \
+    gui/guipage \
+    gui/guiradialslider \
+    gui/guislider \
+    gui/guiwidget \
+    gui/guiwidgetlist \
+    gui/text_draw \
+    frustumcull \
+    http \
+    joepack \
+    joeserialize \
+    k1999 \
+    keyed_container \
+    linearinterp \
+    loadcamera \
+    loadcollisionshape \
+    loaddrawable \
+    main \
+    mathplane \
+    mathvector \
+    matrix4 \
+    optional \
+    parallel_task \
+    particle \
+    pathmanager \
+    performance_testing \
+    physics/cardynamics \
+    physics/carengine \
+    physics/carsuspension \
+    physics/cartire1 \
+    physics/cartire2 \
+    physics/cartire3 \
+    physics/dynamicsworld \
+    physics/fracturebody \
+    quaternion \
+    radix \
+    random \
+    replay \
+    reseatable_reference \
+    roadpatch \
+    roadstrip \
+    settings \
+    skidmarks \
+    sound/soundbuffer \
+    sound/sound \
+    sound/soundfilter \
+    sprite2d \
+    suspensionbumpdetection \
+    svn_sourceforge \
+    timer \
+    toggle \
+    track \
+    trackloader \
+    trackmap \
+    updatemanager \
+    utils \
+    window
+
+#
+#  Generated definitions.h (SCons' write_definitions()).
+#
+#  On AROS the game lives in its own drawer, so both the read-only data and
+#  the per-user settings are addressed relative to PROGDIR: (see the
+#  __AROS__ paths in src/pathmanager.cpp).
+#
+VDRIFT_DEFSDIR := $(VDRIFT_GENDIR)/include
+VDRIFT_DEFS    := $(VDRIFT_DEFSDIR)/definitions.h
+VDRIFT_VERSION := $(shell date '+%Y-%m-%d')-full
+VDRIFT_REV     := $(shell cd $(VDRIFT_SRCDIR) 2>/dev/null && git rev-parse --short HEAD 2>/dev/null || echo unknown)
+
+$(VDRIFT_DEFSDIR):
+	%mkdir_q dir=$@
+
+$(VDRIFT_DEFS): $(VDRIFT_SRCDIR)/mmakefile.src | $(VDRIFT_DEFSDIR)
+	$(Q)$(ECHO) "Generating $(notdir $@) ..."
+	$(Q)$(ECHO) '#ifndef _DEFINITIONS_H' > $@
+	$(Q)$(ECHO) '#define _DEFINITIONS_H' >> $@
+	$(Q)$(ECHO) '#define SETTINGS_DIR "settings"' >> $@
+	$(Q)$(ECHO) '#define DATA_DIR "PROGDIR:data"' >> $@
+	$(Q)$(ECHO) '#define LOCALE_DIR "PROGDIR:data/locale"' >> $@
+	$(Q)$(ECHO) '#define VERSION "$(VDRIFT_VERSION)"' >> $@
+	$(Q)$(ECHO) '#define REVISION "$(VDRIFT_REV)"' >> $@
+	$(Q)$(ECHO) '#endif // _DEFINITIONS_H' >> $@
+
+#MM
+aros-vdrift-definitions : $(VDRIFT_DEFS)
+
+#
+#  Compiler / linker settings.
+#
+NOWARN_FLAGS := \
+    $(NOWARN_ERROR) $(NOWARN_MISLEADING_INDENTATION) $(NOWARN_MAYBE_UNINITIALIZED) \
+    $(NOWARN_NONNULL_COMPARE) $(NOWARN_ENUM_COMPARE) $(NOWARN_UNUSED_PARAMETER) \
+    $(NOWARN_CLASS_MEMACCESS)
+
+USER_INCLUDES := \
+    -I$(VDRIFT_SRCDIR)/src \
+    -I$(VDRIFT_DEFSDIR) \
+    -I$(AROS_INCLUDES)/bullet \
+    -I$(AROS_CONTRIB_INCLUDES)
+USER_CPPFLAGS := -D__BSD_VISIBLE=1
+USER_CXXFLAGS := \
+    $(CXXFLAGS_GNU14) $(CFLAGS_EXCEPTIONS) $(CFLAGS_FAST_MATH) -fomit-frame-pointer \
+    $(NOWARN_FLAGS)
+USER_LDFLAGS  := -L$(AROS_CONTRIB_LIB) -L$(AROS_LIB) -static-libstdc++
+
+#  Link order matters for static archives: consumers before providers.
+VDRIFT_LIBS := \
+    SDL3 \
+    vorbisfile vorbis ogg \
+    curl ssl crypto zstd miami net \
+    intl iconv \
+    BulletDynamics BulletCollision LinearMath \
+    pthread GL z
+
+%build_prog mmake=aros-vdrift progname=VDrift \
+    cxxfiles="$(addprefix src/,$(VDRIFT_FILES))" alwayscxxlink=yes \
+    targetdir=$(VDRIFT_EXEDIR) uselibs="$(VDRIFT_LIBS)"
+
+#
+#  Game data.
+#
+#  The VDrift data set (cars, tracks, skins, ~1GB) is not part of the source
+#  repository; upstream keeps it in a Subversion repository on SourceForge.
+#  It is therefore fetched separately (aros-vdrift-data) and is not pulled in
+#  by the plain aros-vdrift target.  Set VDRIFT_DATASRC to point at an
+#  existing checkout to skip the fetch.
+#
+VDRIFT_DATAREPO ?= https://svn.code.sf.net/p/vdrift/code/vdrift-data
+VDRIFT_DATASRC  ?= $(PORTSDIR)/VDrift/data
+
+#MM- aros-vdrift-data : aros-vdrift-data-fetch aros-vdrift-data-copy
+#MM aros-vdrift-data-copy : aros-vdrift-data-fetch
+
+#MM
+aros-vdrift-data-fetch :
+	$(Q)if [ ! -f "$(VDRIFT_DATASRC)/settings/options.config" ]; then \
+	    if command -v svn >/dev/null 2>&1; then \
+	        $(ECHO) "Fetching   VDrift data ($(VDRIFT_DATAREPO)) ..."; \
+	        $(MKDIR) -p "$(dir $(VDRIFT_DATASRC))" && \
+	        svn export --force "$(VDRIFT_DATAREPO)" "$(VDRIFT_DATASRC)"; \
+	    else \
+	        $(ECHO) "*** VDrift data not found in $(VDRIFT_DATASRC) and 'svn' is not available."; \
+	        $(ECHO) "*** Fetch it with: svn export $(VDRIFT_DATAREPO) $(VDRIFT_DATASRC)"; \
+	        $(ECHO) "*** (or point VDRIFT_DATASRC at an existing checkout)"; \
+	        exit 1; \
+	    fi; \
+	fi
+
+%copy_dir_recursive mmake=aros-vdrift-data-copy \
+    src=$(VDRIFT_DATASRC)/. dst=$(VDRIFT_EXEDIR)/data excludefiles=".svn"
+
+%common

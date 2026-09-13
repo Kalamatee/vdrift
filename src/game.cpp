@@ -52,6 +52,8 @@
 	#define OS_NAME "Windows"
 #elif defined(__APPLE__)
 	#define OS_NAME "OS X"
+#elif defined(__AROS__)
+	#define OS_NAME "AROS"
 #else
 	#define OS_NAME "Unix"
 #endif

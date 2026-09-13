@@ -79,7 +79,7 @@ bool Factory<PTree>::create(
 	const std::string & name,
 	const empty&)
 {
-	const std::string abspath = basepath + "/" + path + "/" + name;
+	const std::string abspath = JoinContentPath(basepath, path, name);
 	std::ifstream file(abspath.c_str());
 	if (file.good())
 	{

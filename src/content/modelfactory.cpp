@@ -41,7 +41,7 @@ bool Factory<Model>::create(
 	const std::string& name,
 	const empty&)
 {
-	const std::string abspath = basepath + "/" + path + "/" + name;
+	const std::string abspath = JoinContentPath(basepath, path, name);
 	if (std::ifstream(abspath.c_str()))
 	{
 		std::shared_ptr<ModelJoe03> temp(new ModelJoe03());

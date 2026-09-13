@@ -51,6 +51,13 @@ static PROC WinGetProcAddress(const char *name)
 #define IntGetProcAddress(name) WinGetProcAddress(name)
 #endif
 
+#if defined(__AROS__)
+/* AROS: no GLX. The GL context is created by SDL (on top of Mesa's AGL), so
+ * let SDL resolve the entry points (it forwards to glAGetProcAddress). */
+#include <SDL3/SDL.h>
+#define IntGetProcAddress(name) SDL_GL_GetProcAddress(name)
+#endif /* __AROS__ */
+
 /* Linux, FreeBSD, other */
 #ifndef IntGetProcAddress
 #include <GL/glx.h>

@@ -20,6 +20,12 @@
 #ifndef _NUMPROCESSORS_H
 #define _NUMPROCESSORS_H
 
+#if defined(__AROS__)
+// AROS: no get_nprocs_conf()/sysconf(_SC_NPROCESSORS_*); ask SDL instead.
+// Pulled in here (outside the namespace) so the SDL headers are not nested.
+#include <SDL3/SDL_cpuinfo.h>
+#endif
+
 namespace NUMPROCESSORS
 {
 
@@ -32,6 +38,8 @@ namespace NUMPROCESSORS
 
 	// Required to get number of processors on OS X using sysctlbyname.
 	#include <sys/sysctl.h>
+#elif defined(__AROS__)
+	// SDL_cpuinfo.h included above.
 #elif defined(unix) || defined(__unix) || defined(__unix__)
 	#include <pthread.h>
 
@@ -62,6 +70,9 @@ namespace NUMPROCESSORS
 		{
 			return (unsigned int)numProcessors;
 		}
+#elif defined(__AROS__)
+		int numProcessors = SDL_GetNumLogicalCPUCores();
+		return (numProcessors > 0) ? (unsigned int)numProcessors : 1;
 #else
 		// Methods for getting the number of processors:
 

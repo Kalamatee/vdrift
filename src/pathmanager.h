@@ -36,6 +36,8 @@ public:
 	bool GetFileList(std::string folderpath, std::list <std::string> & outputfolderlist, std::string extension="") const;
 
 	bool FileExists(const std::string & filename) const;
+
+	bool DirWriteable(const std::string & dir) const;
 	static void CopyFileTo(const std::string & oldname, const std::string & newname);
 	static void MakeDir(const std::string & dir);
 	static void RemoveDir(const std::string & dir);

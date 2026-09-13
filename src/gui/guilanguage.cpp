@@ -20,7 +20,14 @@
 #include "guilanguage.h"
 #include "definitions.h"
 #include <ostream>
+#if defined(__AROS__)
+// The AROS libintl.h has no C linkage guards, so wrap it here.
+extern "C" {
 #include <libintl.h>
+}
+#else
+#include <libintl.h>
+#endif
 #include <cstdlib>
 
 GuiLanguage::GuiLanguage() :
@@ -61,7 +68,11 @@ void GuiLanguage::Init(std::ostream & info, std::ostream & error)
 	const char * sys_locale = setlocale(LC_ALL, "");
 	info << "Default locale LC_ALL = " << sys_locale << std::endl;
 
-	#ifndef _WIN32
+	#if defined(__AROS__)
+	// AROS libc has no LC_MESSAGES category; gettext honours LANGUAGE instead.
+	setenv("LANGUAGE", m_lang_id.c_str(), 1);
+	info << "Set LANGUAGE = " << m_lang_id << std::endl;
+	#elif !defined(_WIN32)
 	const char * app_locale = setlocale(LC_MESSAGES, m_lang_id.c_str());
 	if (app_locale == NULL)
 	{

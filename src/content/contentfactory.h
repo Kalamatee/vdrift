@@ -24,6 +24,22 @@
 #include <iosfwd>
 #include <string>
 
+/// Join content path components, skipping empty ones. Avoids producing "//"
+/// when the relative path is empty; on AROS a double slash steps up to the
+/// parent directory instead of being ignored.
+inline std::string JoinContentPath(
+	const std::string & basepath,
+	const std::string & path,
+	const std::string & name)
+{
+	std::string abspath = basepath;
+	if (!path.empty())
+		abspath += "/" + path;
+	if (!name.empty())
+		abspath += "/" + name;
+	return abspath;
+}
+
 template <class Content>
 class Factory
 {

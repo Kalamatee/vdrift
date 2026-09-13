@@ -42,7 +42,7 @@ bool Factory<SoundBuffer>::create(
 	const std::string & name,
 	const empty&)
 {
-	const std::string abspath = basepath + "/" + path + "/" + name;
+	const std::string abspath = JoinContentPath(basepath, path, name);
 	std::string filepath = abspath + ".ogg";
 	if (!std::ifstream(filepath.c_str()))
 	{

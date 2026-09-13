@@ -68,7 +68,7 @@ bool Factory<Texture>::create(
 	const std::string & name,
 	const TextureInfo & info)
 {
-	const std::string abspath = basepath + "/" + path + "/" + name;
+	const std::string abspath = JoinContentPath(basepath, path, name);
 	if (std::ifstream(abspath.c_str()))
 	{
 		TextureInfo info_temp = info;
