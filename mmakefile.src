@@ -234,7 +234,7 @@ USER_LDFLAGS  := -L$(AROS_CONTRIB_LIB) -L$(AROS_LIB) -static-libstdc++
 VDRIFT_LIBS := \
     SDL3 \
     vorbisfile vorbis ogg \
-    curl ssl crypto zstd miami net \
+    curl brotlidec brotlicommon ssl crypto zstd miami net \
     intl iconv \
     BulletDynamics BulletCollision LinearMath \
     pthread GL z
